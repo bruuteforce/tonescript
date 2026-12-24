@@ -1,0 +1,138 @@
+{
+  "contexts": [
+    {
+      "id": "narration",
+      "name": "Narration",
+      "tagline": "Audiobooks, articles, essays, and calm storytelling",
+      "description": "Balanced pacing, warm broadcast EQ, clear diction, and optional subtle ambient pad.",
+      "defaults": {
+        "voice": "en-us-warm",
+        "speed": 0.96,
+        "pause_after_ms": 520,
+        "ambience": "none",
+        "ambience_volume": 0.12,
+        "music_duck_db": -16,
+        "master_preset": "audiobook",
+        "lufs": -18,
+        "format": "mp3",
+        "bpm": 90,
+        "musical_key": "C major",
+        "genre": "ambient acoustic"
+      },
+      "sample_title": "The Lighthouse Keeper's Log",
+      "sample_script": "Chapter 1: The Last Signal\n\nFor forty years, the lamp above Cape Harrow had never missed a single turn. Even when the gale tore slate from the roof, the brass gears kept their steady rhythm against the dark.\n\nOn the night of November twelfth, the radio crackled awake for the first time in a decade. It carried no voice—only three slow notes, repeating from somewhere far beyond the reef.\n\nThomas set down his mug of tea, pulled his coat over his shoulders, and walked up the spiral iron stairs into the glass lantern room."
+    },
+    {
+      "id": "movie_drama",
+      "name": "Movie / Drama",
+      "tagline": "Multi-speaker scenes with SFX cues and cinematic scoring",
+      "description": "Assigns distinct voices per speaker, triggers sound cues, layers tense or dramatic ambience, and auto-ducks music under dialogue.",
+      "defaults": {
+        "voice": "en-us-neutral",
+        "speed": 1.0,
+        "pause_after_ms": 340,
+        "ambience": "cinematic_tension",
+        "ambience_volume": 0.24,
+        "music_duck_db": -14,
+        "master_preset": "cinema",
+        "lufs": -16,
+        "format": "mp3",
+        "bpm": 76,
+        "musical_key": "D minor",
+        "genre": "cinematic underscore"
+      },
+      "sample_title": "Midnight at Platform Four",
+      "sample_script": "[MOOD: tense]\n[SFX: rain]\n\nNARRATOR: Rain hammered the glass roof of the empty station as the clock ticked past midnight.\n\n[SFX: footsteps]\n\nARIA: (whispering) Are you sure he's coming? The last train left twenty minutes ago.\n\nMARCUS: (calm) He never takes the train. Keep your eyes on the stairs.\n\n[SFX: thunder]\n\nARIA: (urgent) Wait. Someone just stepped past the turnstile.\n\n[SFX: door_knock]\n\nMARCUS: (low) Stay behind me. Now."
+    },
+    {
+      "id": "podcast",
+      "name": "Podcast",
+      "tagline": "Crisp conversational shows with hosts and intro beds",
+      "description": "Separates host turns, adds lively rhythm and brief cross-talk pacing, subtle intro/outro music, and punchy broadcast compression.",
+      "defaults": {
+        "voice": "en-gb-crisp",
+        "speed": 1.03,
+        "pause_after_ms": 260,
+        "ambience": "podcast_bed",
+        "ambience_volume": 0.14,
+        "music_duck_db": -18,
+        "master_preset": "podcast",
+        "lufs": -16,
+        "format": "mp3",
+        "bpm": 104,
+        "musical_key": "G major",
+        "genre": "lo-fi groove"
+      },
+      "sample_title": "Small Machines, Big Ideas",
+      "sample_script": "[SFX: chime]\n\nHOST A: Welcome back to Small Machines! Today we're talking about running real audio tools on tiny home servers.\n\nHOST B: Honestly, the wild part isn't even the speed anymore. It's that you can keep everything private and still get studio-grade output.\n\nHOST A: Right! A four-gigabyte board sitting on a shelf can parse scripts, line up background music, and export clean chapters overnight.\n\nHOST B: And when you do need heavy AI music generation, you just plug in a GPU worker without changing your whole workflow."
+    },
+    {
+      "id": "song",
+      "name": "Song",
+      "tagline": "Structured lyrics, BPM/key controls, and musical backing",
+      "description": "Parses [Verse], [Chorus], and [Bridge] blocks with genre, tempo, and key metadata. Uses ACE-Step 1.5 when attached, or renders a beat-backed rhythmic vocal preview locally.",
+      "defaults": {
+        "voice": "en-us-bright",
+        "speed": 1.06,
+        "pause_after_ms": 420,
+        "ambience": "synth_beat",
+        "ambience_volume": 0.34,
+        "music_duck_db": -10,
+        "master_preset": "song",
+        "lufs": -14,
+        "format": "mp3",
+        "bpm": 112,
+        "musical_key": "A minor",
+        "genre": "indie synth-pop"
+      },
+      "sample_title": "Copper Wires & Rain",
+      "sample_script": "[Genre: indie synth-pop]\n[BPM: 112]\n[Key: A minor]\n\n[Verse 1]\nCity lights flicker on the window glass\nCounting every midnight train rushing past\nCopper wires humming underneath the floor\nTurning quiet pages into something more\n\n[Chorus]\nLet the static fade into the golden sound\nEvery little signal spinning round and round\nWrite it in the silence, play it through the night\nNeon on the skyline, rhythm burning bright\n\n[Bridge]\nHold the note a second, let the echo bend\nEvery quiet story finds a melody again\n\n[Outro]\nCopper wires humming softly through the rain\nHit replay tomorrow and we'll sing again"
+    },
+    {
+      "id": "custom",
+      "name": "Custom",
+      "tagline": "Full manual control over voice, ambience, pacing, and mastering",
+      "description": "Start from a blank slate and tune every parameter directly on the timeline before rendering.",
+      "defaults": {
+        "voice": "en-us-neutral",
+        "speed": 1.0,
+        "pause_after_ms": 400,
+        "ambience": "warm_pad",
+        "ambience_volume": 0.16,
+        "music_duck_db": -14,
+        "master_preset": "clean",
+        "lufs": -16,
+        "format": "mp3",
+        "bpm": 96,
+        "musical_key": "C major",
+        "genre": "custom soundscape"
+      },
+      "sample_title": "Custom Audio Draft",
+      "sample_script": "Welcome to your custom audio workspace.\n\n[SFX: chime]\n\nUse speaker labels like ALICE: and BOB: to switch voices, wrap directions in brackets like [SFX: rain], or adjust speed, pauses, and background beds right from the cue sheet."
+    }
+  ],
+  "ambience_beds": [
+    { "id": "none", "name": "None (Dry Voice)" },
+    { "id": "warm_pad", "name": "Warm Ambient Pad" },
+    { "id": "cinematic_tension", "name": "Cinematic Tension Drone" },
+    { "id": "rain_ambience", "name": "Gentle Rain Bed" },
+    { "id": "podcast_bed", "name": "Lo-Fi Podcast Pulse" },
+    { "id": "synth_beat", "name": "Rhythmic Synth Beat" }
+  ],
+  "sfx_cues": [
+    "rain",
+    "thunder",
+    "door_knock",
+    "footsteps",
+    "chime",
+    "wind",
+    "riser"
+  ],
+  "master_presets": [
+    { "id": "audiobook", "name": "Audiobook Warm" },
+    { "id": "cinema", "name": "Cinema Wide" },
+    { "id": "podcast", "name": "Podcast Crisp" },
+    { "id": "song", "name": "Music Dynamic" },
+    { "id": "clean", "name": "Clean Neutral" }
+  ]
+}

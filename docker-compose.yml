@@ -1,0 +1,16 @@
+services:
+  tonescript:
+    image: ghcr.io/bruuteforce/tonescript:latest
+    container_name: tonescript
+    ports:
+      - "8000:8000"
+    environment:
+      - TONESCRIPT_AUTH_MODE=none
+      - TONESCRIPT_STORAGE_BACKEND=local
+      - TONESCRIPT_TTS_BACKEND=auto
+      # Optional: connect a GPU worker running ACE-Step 1.5 for full AI songs
+      # - TONESCRIPT_ACESTEP_API_URL=http://your-gpu-host:8001
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    restart: unless-stopped

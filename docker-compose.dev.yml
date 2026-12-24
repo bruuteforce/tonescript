@@ -1,0 +1,14 @@
+services:
+  tonescript:
+    build: .
+    container_name: tonescript-dev
+    ports:
+      - "8000:8000"
+    environment:
+      - TONESCRIPT_AUTH_MODE=none
+      - TONESCRIPT_STORAGE_BACKEND=local
+      - TONESCRIPT_TTS_BACKEND=auto
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    restart: unless-stopped

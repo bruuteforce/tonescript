@@ -1,0 +1,17 @@
+{
+  "name": "ToneScript Audio Studio",
+  "short_name": "ToneScript",
+  "description": "Turn any text script into context-aware audio for narration, drama, podcasts, and songs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111214",
+  "theme_color": "#111214",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
