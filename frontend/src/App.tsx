@@ -186,6 +186,14 @@ export default function App() {
     [presets, context],
   );
 
+  const emotionProfileMap = useMemo(() => {
+    const map = new Map<string, NonNullable<PresetsPayload['emotion_profiles']>[number]>();
+    for (const prof of presets?.emotion_profiles ?? []) {
+      map.set(prof.id, prof);
+    }
+    return map;
+  }, [presets]);
+
   const activeTtsEngine = useMemo(
     () => engines?.engines.find((e) => e.kind === 'tts' && e.active),
     [engines],
@@ -759,6 +767,25 @@ export default function App() {
                   </div>
                 </div>
 
+                <div className="dsp-toggle-row">
+                  <div className="dsp-toggle-info">
+                    <span className="dsp-toggle-title">Emotion DSP Shaping</span>
+                    <span className="dsp-toggle-sub">
+                      Applies per-emotion EQ, pitch, compression &amp; gain via FFmpeg on top of pacing changes
+                    </span>
+                  </div>
+                  <button
+                    id="toggle-emotion-dsp"
+                    type="button"
+                    role="switch"
+                    aria-checked={settings.use_emotion_dsp !== false}
+                    className={`switch-btn ${settings.use_emotion_dsp !== false ? 'on' : ''}`}
+                    onClick={() => updateSetting('use_emotion_dsp', settings.use_emotion_dsp === false)}
+                  >
+                    <span className="switch-knob" />
+                  </button>
+                </div>
+
                 <button
                   id="analyze-script-btn"
                   className="btn btn-primary"
@@ -959,63 +986,118 @@ export default function App() {
                           onChange={(e) => mutateSegment(seg.id, { text: e.target.value })}
                           aria-label={`Text for cue ${idx + 1}`}
                         />
-                        <div className="cue-params">
-                          <select
-                            className="cue-mini-select"
-                            value={seg.voice}
-                            onChange={(e) => mutateSegment(seg.id, { voice: e.target.value })}
-                            aria-label="Voice"
-                          >
-                            {presets?.voices.map((v) => (
-                              <option key={v.id} value={v.id}>
-                                {v.name}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            className="cue-mini-select"
-                            value={seg.emotion}
-                            onChange={(e) => mutateSegment(seg.id, { emotion: e.target.value })}
-                            aria-label="Emotion"
-                          >
-                            {EMOTION_OPTIONS.map((em) => (
-                              <option key={em} value={em}>
-                                {em}
-                              </option>
-                            ))}
-                          </select>
-                          <span className="cue-mini-num">
-                            spd
-                            <input
-                              type="number"
-                              min={0.6}
-                              max={1.6}
-                              step={0.05}
-                              value={seg.speed}
-                              onChange={(e) =>
-                                mutateSegment(seg.id, {
-                                  speed: Math.max(0.6, Math.min(1.6, Number(e.target.value) || 1.0)),
-                                })
-                              }
-                            />
-                            ×
-                          </span>
-                          <span className="cue-mini-num">
-                            gap
-                            <input
-                              type="number"
-                              min={0}
-                              max={4000}
-                              step={50}
-                              value={seg.pause_after_ms}
-                              onChange={(e) =>
-                                mutateSegment(seg.id, { pause_after_ms: Math.max(0, Number(e.target.value) || 0) })
-                              }
-                            />
-                            ms
-                          </span>
-                          {seg.duration_sec > 0 && <span className="cue-dur">{seg.duration_sec.toFixed(1)}s</span>}
-                        </div>
+                          {(() => {
+                            const prof = emotionProfileMap.get(seg.emotion);
+                            const spdMult = prof?.speed_mult ?? 1;
+                            const gapMult = prof?.pause_mult ?? 1;
+                            const effSpeed = Math.round(Math.max(0.6, Math.min(1.6, seg.speed * spdMult)) * 100) / 100;
+                            const effGap =
+                              seg.pause_after_ms > 0
+                                ? Math.round(Math.max(50, Math.min(5000, seg.pause_after_ms * gapMult)))
+                                : 0;
+                            const spdChanged = Math.abs(effSpeed - seg.speed) >= 0.01;
+                            const gapChanged = Math.abs(effGap - seg.pause_after_ms) >= 5;
+                            const dspOn = settings?.use_emotion_dsp !== false;
+                            const showHint = seg.emotion !== 'neutral' || spdChanged || gapChanged;
+
+                            return (
+                              <>
+                                <div className="cue-params">
+                                  <select
+                                    className="cue-mini-select"
+                                    value={seg.voice}
+                                    onChange={(e) => mutateSegment(seg.id, { voice: e.target.value })}
+                                    aria-label="Voice"
+                                  >
+                                    {presets?.voices.map((v) => (
+                                      <option key={v.id} value={v.id}>
+                                        {v.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <select
+                                    className="cue-mini-select"
+                                    value={seg.emotion}
+                                    onChange={(e) => mutateSegment(seg.id, { emotion: e.target.value })}
+                                    aria-label="Emotion"
+                                    title={prof?.summary}
+                                  >
+                                    {EMOTION_OPTIONS.map((em) => (
+                                      <option key={em} value={em}>
+                                        {em}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <span
+                                    className="cue-mini-num"
+                                    title={
+                                      spdChanged
+                                        ? `Emotion "${seg.emotion}" adjusts speed: ${seg.speed.toFixed(2)}× × ${spdMult.toFixed(2)} = ${effSpeed.toFixed(2)}×`
+                                        : 'Playback speed multiplier'
+                                    }
+                                  >
+                                    spd
+                                    <input
+                                      type="number"
+                                      min={0.6}
+                                      max={1.6}
+                                      step={0.05}
+                                      value={seg.speed}
+                                      onChange={(e) =>
+                                        mutateSegment(seg.id, {
+                                          speed: Math.max(0.6, Math.min(1.6, Number(e.target.value) || 1.0)),
+                                        })
+                                      }
+                                    />
+                                    ×
+                                    {spdChanged && (
+                                      <span className="cue-eff-badge">→{effSpeed.toFixed(2)}×</span>
+                                    )}
+                                  </span>
+                                  <span
+                                    className="cue-mini-num"
+                                    title={
+                                      gapChanged
+                                        ? `Emotion "${seg.emotion}" adjusts pause gap: ${seg.pause_after_ms}ms × ${gapMult.toFixed(2)} = ${effGap}ms`
+                                        : 'Pause after this cue'
+                                    }
+                                  >
+                                    gap
+                                    <input
+                                      type="number"
+                                      min={0}
+                                      max={4000}
+                                      step={50}
+                                      value={seg.pause_after_ms}
+                                      onChange={(e) =>
+                                        mutateSegment(seg.id, { pause_after_ms: Math.max(0, Number(e.target.value) || 0) })
+                                      }
+                                    />
+                                    ms
+                                    {gapChanged && (
+                                      <span className="cue-eff-badge">→{effGap}ms</span>
+                                    )}
+                                  </span>
+                                  {seg.duration_sec > 0 && <span className="cue-dur">{seg.duration_sec.toFixed(1)}s</span>}
+                                </div>
+
+                                {showHint && prof && (
+                                  <div className="cue-emotion-hint">
+                                    <span className="cue-emotion-name">{seg.emotion}:</span>
+                                    <span>
+                                      spd {seg.speed.toFixed(2)}× → <strong>{effSpeed.toFixed(2)}×</strong>
+                                    </span>
+                                    <span className="hint-sep">·</span>
+                                    <span>
+                                      gap {seg.pause_after_ms} → <strong>{effGap}ms</strong>
+                                    </span>
+                                    <span className="hint-sep">·</span>
+                                    <span>{dspOn ? prof.summary : 'DSP off (pacing only)'}</span>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
                       </>
                     )}
                   </div>

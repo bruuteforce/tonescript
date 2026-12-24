@@ -94,17 +94,9 @@ class KokoroTTSEngine(TTSEngine):
         mapped_voice = KOKORO_VOICE_MAP.get(voice, voice if "_" in voice else "af_heart")
         lang = "hi" if mapped_voice.startswith("h") else ("en-gb" if mapped_voice.startswith("b") else "en-us")
 
-        emotion_speed_mult = {
-            "whispering": 0.9,
-            "calm": 0.93,
-            "sad": 0.88,
-            "low": 0.92,
-            "tense": 1.02,
-            "urgent": 1.12,
-            "excited": 1.09,
-        }.get(emotion, 1.0)
+        from ..mixer.emotion_dsp import effective_speed
 
-        final_speed = max(0.6, min(1.6, float(speed) * emotion_speed_mult))
+        final_speed = effective_speed(speed, emotion)
         samples, sample_rate = kokoro.create(text, voice=mapped_voice, speed=final_speed, lang=lang)
         output_wav.parent.mkdir(parents=True, exist_ok=True)
         sf.write(str(output_wav), samples, sample_rate)

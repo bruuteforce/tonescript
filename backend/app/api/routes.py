@@ -24,6 +24,7 @@ from ..core.config import get_settings
 from ..core.db import Project, RenderJob, Segment, get_db, utc_now
 from ..core.storage import get_storage
 from ..mixer.audio_mixer import has_ffmpeg, render_single_segment
+from ..mixer.emotion_dsp import list_emotion_profiles
 from ..parser.script_parser import parse_script
 from ..worker.job_runner import enqueue_render_job
 
@@ -56,6 +57,7 @@ def _context_defaults(context_id: str) -> dict:
         "bpm": 100,
         "musical_key": "C major",
         "genre": "ambient",
+        "use_emotion_dsp": True,
     }
 
 
@@ -125,6 +127,7 @@ def get_presets():
     registry = get_registry()
     data = _load_presets()
     data["voices"] = [v.to_dict() for v in registry.list_voices()]
+    data["emotion_profiles"] = list_emotion_profiles()
     return data
 
 
@@ -441,6 +444,7 @@ def preview_segment(
 
     settings = get_settings()
     tts = get_registry().get_active_tts()
+    use_emotion_dsp = bool(dict(proj.settings_json or {}).get("use_emotion_dsp", True))
     wav_path, dur, cache_key = render_single_segment(
         tts=tts,
         seg_type=seg.seg_type,
@@ -450,6 +454,7 @@ def preview_segment(
         emotion=seg.emotion,
         meta=dict(seg.meta_json or {}),
         cache_dir=settings.data_dir / "cache" / "segments",
+        use_emotion_dsp=use_emotion_dsp,
     )
     seg.duration_sec = dur
     seg.cached_audio_key = cache_key

@@ -8,6 +8,7 @@ from ..core.config import get_settings
 from ..core.db import SessionLocal, Project, Segment, RenderJob, utc_now
 from ..core.storage import get_storage
 from ..mixer.audio_mixer import render_single_segment, mix_and_export
+from ..mixer.emotion_dsp import effective_pause_ms
 
 
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="tonescript-render")
@@ -101,7 +102,11 @@ def _run_render_job(job_id: str) -> None:
             else:
                 tts = registry.get_active_tts()
                 job.engine_used = tts.display_name
-                _append_log(job, f"Using TTS engine: {tts.display_name}")
+                use_emotion_dsp = bool(proj_cfg.get("use_emotion_dsp", True))
+                _append_log(
+                    job,
+                    f"Using TTS engine: {tts.display_name} (emotion_dsp={'on' if use_emotion_dsp else 'off'})",
+                )
                 db.commit()
 
                 rendered_pairs: list[tuple[Path, int]] = []
@@ -120,10 +125,12 @@ def _run_render_job(job_id: str) -> None:
                         emotion=seg.emotion,
                         meta=dict(seg.meta_json or {}),
                         cache_dir=cache_dir,
+                        use_emotion_dsp=use_emotion_dsp,
                     )
                     seg.duration_sec = dur
                     seg.cached_audio_key = cache_key
-                    rendered_pairs.append((wav_path, int(seg.pause_after_ms)))
+                    eff_gap = int(seg.pause_after_ms) if seg.seg_type == "sfx" else effective_pause_ms(int(seg.pause_after_ms), seg.emotion)
+                    rendered_pairs.append((wav_path, eff_gap))
                 db.commit()
 
                 job.current_step = "Mixing ambience, auto-ducking & mastering..."

@@ -17,7 +17,8 @@
         "format": "mp3",
         "bpm": 90,
         "musical_key": "C major",
-        "genre": "ambient acoustic"
+        "genre": "ambient acoustic",
+        "use_emotion_dsp": true
       },
       "sample_title": "The Lighthouse Keeper's Log",
       "sample_script": "Chapter 1: The Last Signal\n\nFor forty years, the lamp above Cape Harrow had never missed a single turn. Even when the gale tore slate from the roof, the brass gears kept their steady rhythm against the dark.\n\nOn the night of November twelfth, the radio crackled awake for the first time in a decade. It carried no voice—only three slow notes, repeating from somewhere far beyond the reef.\n\nThomas set down his mug of tea, pulled his coat over his shoulders, and walked up the spiral iron stairs into the glass lantern room."

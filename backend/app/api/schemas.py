@@ -16,6 +16,7 @@ class ProjectSettings(BaseModel):
     bpm: int = Field(default=104, ge=60, le=180)
     musical_key: str = "C major"
     genre: str = "ambient acoustic"
+    use_emotion_dsp: bool = True
 
 
 class ProjectCreate(BaseModel):

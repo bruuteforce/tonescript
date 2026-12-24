@@ -21,6 +21,18 @@ export interface ProjectSettings {
   bpm: number;
   musical_key: string;
   genre: string;
+  use_emotion_dsp?: boolean;
+}
+
+export interface EmotionProfile {
+  id: string;
+  label: string;
+  speed_mult: number;
+  pause_mult: number;
+  pitch_ratio: number;
+  gain: number;
+  ffmpeg_af: string;
+  summary: string;
 }
 
 export interface ContextPreset {
@@ -44,6 +56,7 @@ export interface PresetsPayload {
   sfx_cues: string[];
   master_presets: NamedOption[];
   voices: VoiceInfo[];
+  emotion_profiles?: EmotionProfile[];
 }
 
 export interface EngineStatus {

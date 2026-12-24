@@ -4,6 +4,7 @@ import subprocess
 from pathlib import Path
 from ..adapters.base import TTSEngine
 from .ambience import generate_ambience_bed, generate_sfx_cue
+from .emotion_dsp import DSP_VERSION, build_emotion_filter_chain
 
 
 MASTER_FILTERS = {
@@ -40,17 +41,26 @@ def probe_duration(media_path: Path) -> float:
         return 0.0
 
 
-def segment_cache_key(engine_id: str, seg_type: str, text: str, voice: str, speed: float, emotion: str, meta: dict) -> str:
-    payload = f"{engine_id}|{seg_type}|{text}|{voice}|{speed:.2f}|{emotion}|{sorted(meta.items())}"
+def segment_cache_key(
+    engine_id: str,
+    seg_type: str,
+    text: str,
+    voice: str,
+    speed: float,
+    emotion: str,
+    meta: dict,
+    use_emotion_dsp: bool = True,
+) -> str:
+    dsp_tag = DSP_VERSION if (use_emotion_dsp and seg_type != "sfx") else "nodsp"
+    payload = f"{engine_id}|{dsp_tag}|{seg_type}|{text}|{voice}|{speed:.2f}|{emotion}|{sorted(meta.items())}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:24]
 
 
-def _normalize_wav_segment(src: Path, dst: Path) -> Path:
-    cmd = [
-        "ffmpeg", "-y", "-i", str(src),
-        "-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le",
-        str(dst),
-    ]
+def _normalize_wav_segment(src: Path, dst: Path, extra_af: str = "") -> Path:
+    cmd = ["ffmpeg", "-y", "-i", str(src)]
+    if extra_af:
+        cmd.extend(["-af", extra_af])
+    cmd.extend(["-ac", "1", "-ar", "24000", "-c:a", "pcm_s16le", str(dst)])
     res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg segment normalize failed: {res.stderr[-300:]}")
@@ -81,15 +91,26 @@ def render_single_segment(
     emotion: str,
     meta: dict,
     cache_dir: Path,
+    use_emotion_dsp: bool = True,
 ) -> tuple[Path, float, str]:
-    """Render one segment to a cached normalized 24kHz mono WAV."""
+    """Render one segment to a cached normalized 24kHz mono WAV with optional emotion DSP."""
     cache_dir.mkdir(parents=True, exist_ok=True)
-    key = segment_cache_key(tts.engine_id, seg_type, text, voice, speed, emotion, meta)
+    key = segment_cache_key(
+        tts.engine_id,
+        seg_type,
+        text,
+        voice,
+        speed,
+        emotion,
+        meta,
+        use_emotion_dsp=use_emotion_dsp,
+    )
     final_wav = cache_dir / f"{key}.wav"
     if final_wav.is_file() and final_wav.stat().st_size > 200:
         return final_wav, probe_duration(final_wav), key
 
     raw_wav = cache_dir / f"{key}.raw.wav"
+    emotion_af = ""
     if seg_type == "sfx":
         cue = str(meta.get("sfx") or "chime")
         dur = float(meta.get("duration_sec") or 2.2)
@@ -97,8 +118,10 @@ def render_single_segment(
     else:
         spoken_text = text.strip() or "..."
         tts.synthesize(spoken_text, raw_wav, voice=voice, speed=speed, emotion=emotion)
+        if use_emotion_dsp:
+            emotion_af = build_emotion_filter_chain(emotion, sample_rate=24000)
 
-    _normalize_wav_segment(raw_wav, final_wav)
+    _normalize_wav_segment(raw_wav, final_wav, extra_af=emotion_af)
     raw_wav.unlink(missing_ok=True)
     return final_wav, probe_duration(final_wav), key
 

@@ -136,3 +136,41 @@ def test_kokoro_status_and_validation(tmp_path, monkeypatch):
         bad = client.post("/api/models/kokoro/download", json={"variant": "unknown"})
         assert bad.status_code == 400
 
+
+def test_emotion_dsp_profiles_and_ffmpeg_filters(tmp_path):
+    from app.mixer.emotion_dsp import (
+        EMOTION_PROFILES,
+        build_emotion_filter_chain,
+        effective_pause_ms,
+        effective_speed,
+    )
+    from app.mixer.audio_mixer import _normalize_wav_segment, segment_cache_key
+    from app.mixer.ambience import generate_sfx_cue
+
+    # Speed and gap math checks
+    assert effective_speed(1.0, "sad") < 1.0
+    assert effective_speed(1.0, "urgent") > 1.0
+    assert effective_pause_ms(400, "sad") > 400
+    assert effective_pause_ms(400, "urgent") < 400
+    assert effective_pause_ms(0, "sad") == 0
+
+    # Cache key changes when DSP toggle changes
+    k_on = segment_cache_key("kokoro", "speech", "hi", "en-us-warm", 1.0, "sad", {}, use_emotion_dsp=True)
+    k_off = segment_cache_key("kokoro", "speech", "hi", "en-us-warm", 1.0, "sad", {}, use_emotion_dsp=False)
+    assert k_on != k_off
+
+    # Every emotion FFmpeg filter chain runs cleanly on a real WAV
+    src = tmp_path / "src.wav"
+    generate_sfx_cue("chime", src, duration_sec=0.8)
+    for emotion in EMOTION_PROFILES:
+        af = build_emotion_filter_chain(emotion, sample_rate=24000)
+        dst = tmp_path / f"{emotion}.wav"
+        _normalize_wav_segment(src, dst, extra_af=af)
+        assert dst.is_file() and dst.stat().st_size > 1000
+
+    with TestClient(app) as client:
+        presets = client.get("/api/presets").json()
+        assert "emotion_profiles" in presets
+        assert len(presets["emotion_profiles"]) == len(EMOTION_PROFILES)
+
+
