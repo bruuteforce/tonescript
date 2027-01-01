@@ -21,6 +21,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { api } from './api';
+import { AudioInputModal } from './components/AudioInputModal';
 import { DiagnosticsModal } from './components/DiagnosticsModal';
 import { ProjectsDrawer } from './components/ProjectsDrawer';
 import { WaveformPlayer } from './components/WaveformPlayer';
@@ -84,6 +85,7 @@ export default function App() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [diagOpen, setDiagOpen] = useState(false);
+  const [audioModalOpen, setAudioModalOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const showToast = useCallback((text: string, isError = false) => {
@@ -560,6 +562,16 @@ export default function App() {
               <div className="script-toolbar">
                 <span className="script-toolbar-title">2. Script / Text Source</span>
                 <div className="script-toolbar-actions">
+                  <button
+                    id="open-dictate-btn"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setAudioModalOpen(true)}
+                    disabled={!project}
+                    title="Record microphone or transcribe an audio file offline with TinyASR"
+                  >
+                    <Mic size={13} />
+                    Dictate
+                  </button>
                   <button id="load-sample-btn" className="btn btn-ghost btn-sm" onClick={handleLoadSample}>
                     <Sparkles size={13} />
                     Load Sample
@@ -1127,6 +1139,48 @@ export default function App() {
         onEnginesChanged={async () => {
           const nextEngines = await api.getEngines();
           setEngines(nextEngines);
+        }}
+      />
+
+      <AudioInputModal
+        open={audioModalOpen}
+        onClose={() => setAudioModalOpen(false)}
+        onEngineUpdated={async () => {
+          const nextEngines = await api.getEngines();
+          setEngines(nextEngines);
+        }}
+        onApplyText={async (text, mode, analyzeImmediately) => {
+          const nextSource =
+            mode === 'replace' || !sourceText.trim()
+              ? text
+              : `${sourceText.trim()}\n\n${text}`;
+          setSourceText(nextSource);
+          if (project) {
+            try {
+              await api.updateProject(project.id, { source_text: nextSource });
+            } catch {
+              // Non-blocking save
+            }
+          }
+          if (analyzeImmediately && project && settings) {
+            setBusyAction('parse');
+            try {
+              const parsed = await api.parseScript(project.id, {
+                source_text: nextSource,
+                context,
+                settings,
+              });
+              hydrateProject(parsed);
+              await refreshProjects();
+              showToast(`Transcribed & parsed ${parsed.segments.length} cues`);
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Failed to parse transcript', true);
+            } finally {
+              setBusyAction(null);
+            }
+          } else {
+            showToast(mode === 'replace' ? 'Transcript replaced script' : 'Transcript appended to script');
+          }
         }}
       />
 

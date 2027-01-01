@@ -62,11 +62,46 @@ export interface PresetsPayload {
 export interface EngineStatus {
   id: string;
   name: string;
-  kind: 'tts' | 'music';
+  kind: 'tts' | 'music' | 'asr';
   available: boolean;
   active: boolean;
   license: string;
   notes: string;
+}
+
+export interface ASRLanguage {
+  code: string;
+  name: string;
+}
+
+export interface ASRStatus {
+  available: boolean;
+  active_engine: string | null;
+  engine_name: string;
+  license: string;
+  notes: string;
+  languages: ASRLanguage[];
+  ffmpeg_available: boolean;
+  max_audio_upload_mb: number;
+  model_dir: string;
+  cached_files: string[];
+  disk_mb: number;
+}
+
+export interface TranscriptionSegment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface TranscriptionResult {
+  text: string;
+  language: string | null;
+  duration_sec: number;
+  engine: string;
+  segments: TranscriptionSegment[];
+  srt: string;
+  vtt: string;
 }
 
 export interface EnginesPayload {

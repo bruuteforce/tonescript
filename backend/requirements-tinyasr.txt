@@ -1,0 +1,3 @@
+# Optional fast offline speech-to-text (Apache-2.0 TinyASR engine via tinyasr-kit)
+# Prebuilt wheels for Linux x86_64, Linux ARM64 (Pi 5), Windows x86_64, macOS
+tinyasr-kit>=0.1.0

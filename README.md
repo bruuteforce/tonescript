@@ -22,6 +22,7 @@ Built to run cleanly on **Linux**, **Windows**, **Android (as an installable PWA
   - **Kokoro-82M (`kokoro-onnx`, Apache 2.0):** One-click download right inside **Engines & Diagnostics**—choose **INT8** (~115 MB, great for Raspberry Pi 5 4GB), **FP16** (~196 MB, balanced), or **FP32** (~337 MB, full quality). 54 voices incl. English & Hindi.
   - **eSpeak NG (built-in fallback):** Zero-download local speech synthesis so ToneScript works immediately out of the box.
   - **ACE-Step 1.5 (MIT, optional remote/GPU):** Set `TONESCRIPT_ACESTEP_API_URL` to route Song mode to full AI singing and music generation.
+- **Dictate & Audio to Script (TinyASR, Apache 2.0)** (`backend/app/adapters/tinyasr_stt.py`): Record your microphone or upload audio (`.wav`, `.mp3`, `.m4a`, `.ogg`, `.webm`) to transcribe offline across 20+ preset languages (incl. Hindi, Marathi, Tamil, Telugu, Gujarati, Bengali, Punjabi, Urdu) with word-level timestamps and one-click **SRT/VTT** copy. Downloads ~32–38 MB per language pack on first use into `models/tinyasr/`.
 - **PWA Frontend** (`frontend/`): React + TypeScript + Vite + Vanilla CSS studio interface with Web Audio API waveform scrubbing, projects drawer, and one-click Diagnostics JSON export.
 
 ---

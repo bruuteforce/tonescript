@@ -1,4 +1,5 @@
 import type {
+  ASRStatus,
   ContextId,
   EnginesPayload,
   KokoroStatus,
@@ -8,6 +9,7 @@ import type {
   ProjectSummary,
   RenderJob,
   SegmentItem,
+  TranscriptionResult,
 } from './types';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -104,6 +106,21 @@ export const api = {
     }),
   removeKokoroModels: () =>
     request<KokoroStatus>('/api/models/kokoro/remove', {
+      method: 'POST',
+    }),
+  getASRStatus: () => request<ASRStatus>('/api/asr/status'),
+  transcribeAudio: (file: File | Blob, filename: string, language: string, keywords: string) => {
+    const form = new FormData();
+    form.append('file', file, filename);
+    form.append('language', language);
+    form.append('keywords', keywords);
+    return request<TranscriptionResult>('/api/asr/transcribe', {
+      method: 'POST',
+      body: form,
+    });
+  },
+  clearTinyASRCache: () =>
+    request<{ status: string; disk_mb: number; cached_files: string[] }>('/api/models/tinyasr/remove', {
       method: 'POST',
     }),
 };

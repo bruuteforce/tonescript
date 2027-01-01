@@ -174,3 +174,42 @@ def test_emotion_dsp_profiles_and_ffmpeg_filters(tmp_path):
         assert len(presets["emotion_profiles"]) == len(EMOTION_PROFILES)
 
 
+def test_asr_status_and_transcribe(tmp_path):
+    from app.adapters.tinyasr_stt import is_tinyasr_installed
+
+    with TestClient(app) as client:
+        st = client.get("/api/asr/status")
+        assert st.status_code == 200
+        data = st.json()
+        assert "languages" in data and any(l["code"] == "hi" for l in data["languages"])
+
+        engines = client.get("/api/engines").json()
+        assert any(e["id"] == "tinyasr" and e["kind"] == "asr" for e in engines["engines"])
+
+        if not is_tinyasr_installed():
+            return
+
+        # Synthesize a real short WAV via espeak-ng and transcribe through /api/asr/transcribe
+        import subprocess
+        wav_path = tmp_path / "dictate.wav"
+        subprocess.run(
+            ["espeak-ng", "-v", "en-us+f3", "-s", "145", "-a", "160", "-w", str(wav_path), "Hello world, testing offline dictation."],
+            check=True,
+        )
+        with wav_path.open("rb") as fh:
+            resp = client.post(
+                "/api/asr/transcribe",
+                files={"file": ("dictate.wav", fh, "audio/wav")},
+                data={"language": "en", "keywords": "dictation"},
+            )
+        assert resp.status_code == 200, resp.text
+        tx = resp.json()
+        assert tx["engine"] == "tinyasr"
+        assert tx["duration_sec"] > 0.5
+        assert isinstance(tx["text"], str) and len(tx["text"].strip()) > 0
+        assert isinstance(tx["segments"], list) and len(tx["segments"]) >= 1
+        assert "-->" in tx["srt"]
+        assert "WEBVTT" in tx["vtt"]
+
+
+

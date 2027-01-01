@@ -22,9 +22,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY backend/requirements.txt backend/requirements-kokoro.txt ./backend/
+COPY backend/requirements.txt backend/requirements-kokoro.txt backend/requirements-tinyasr.txt ./backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt \
-    && pip install --no-cache-dir -r backend/requirements-kokoro.txt
+    && pip install --no-cache-dir -r backend/requirements-kokoro.txt \
+    && pip install --no-cache-dir -r backend/requirements-tinyasr.txt
 
 COPY backend/ ./backend/
 COPY presets/ ./presets/

@@ -1,13 +1,14 @@
-from .base import TTSEngine, MusicEngine, EngineStatus, VoiceInfo
+from .base import TTSEngine, MusicEngine, ASREngine, EngineStatus, VoiceInfo
 from .kokoro_tts import KokoroTTSEngine
 from .kokoro_manager import get_kokoro_manager
 from .espeak_tts import EspeakTTSEngine
 from .acestep_music import AceStepMusicEngine
+from .tinyasr_stt import TinyASREngine
 from ..core.config import get_settings
 
 
 class EngineRegistry:
-    """Discovers and selects the best available TTS and music engines."""
+    """Discovers and selects the best available TTS, music, and ASR engines."""
 
     def __init__(self) -> None:
         kokoro = KokoroTTSEngine()
@@ -18,6 +19,9 @@ class EngineRegistry:
         }
         self.music_engines: dict[str, MusicEngine] = {
             "acestep": AceStepMusicEngine(),
+        }
+        self.asr_engines: dict[str, ASREngine] = {
+            "tinyasr": TinyASREngine(),
         }
 
     def get_active_tts(self) -> TTSEngine:
@@ -38,6 +42,17 @@ class EngineRegistry:
                 return engine
         return None
 
+    def get_active_asr(self) -> ASREngine:
+        preferred = get_settings().asr_backend.lower()
+        if preferred in self.asr_engines and self.asr_engines[preferred].is_available():
+            return self.asr_engines[preferred]
+        for engine in self.asr_engines.values():
+            if engine.is_available():
+                return engine
+        raise RuntimeError(
+            "No speech-to-text engine is available. Install backend/requirements-tinyasr.txt to enable Dictate & Audio import."
+        )
+
     def list_voices(self) -> list[VoiceInfo]:
         try:
             return self.get_active_tts().list_voices()
@@ -51,6 +66,12 @@ class EngineRegistry:
         except RuntimeError:
             pass
 
+        active_asr_id = None
+        try:
+            active_asr_id = self.get_active_asr().engine_id
+        except RuntimeError:
+            pass
+
         report: list[EngineStatus] = []
         for eng in self.tts_engines.values():
             report.append(
@@ -60,6 +81,18 @@ class EngineRegistry:
                     kind="tts",
                     available=eng.is_available(),
                     active=(eng.engine_id == active_tts_id),
+                    license=eng.license_name,
+                    notes=eng.availability_note(),
+                )
+            )
+        for eng in self.asr_engines.values():
+            report.append(
+                EngineStatus(
+                    id=eng.engine_id,
+                    name=eng.display_name,
+                    kind="asr",
+                    available=eng.is_available(),
+                    active=(eng.engine_id == active_asr_id),
                     license=eng.license_name,
                     notes=eng.availability_note(),
                 )

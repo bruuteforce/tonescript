@@ -32,11 +32,13 @@ class Settings(BaseSettings):
 
     # Engines
     tts_backend: str = "auto"  # auto | kokoro | espeak | synth
+    asr_backend: str = "auto"  # auto | tinyasr
     acestep_api_url: str = ""  # Optional remote/local GPU ACE-Step 1.5 server URL
     acestep_api_key: str = ""
 
     # Limits (safety for self-hosted and future multi-tenant hosting)
-    max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB
+    max_upload_bytes: int = 5 * 1024 * 1024  # 5 MB text uploads
+    max_audio_upload_bytes: int = 25 * 1024 * 1024  # 25 MB audio uploads
     max_script_chars: int = 120_000
     max_segments: int = 400
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000"

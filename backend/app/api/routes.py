@@ -1,7 +1,11 @@
 import json
+from pathlib import Path
 import platform
+import shutil
+import subprocess
+import tempfile
 import uuid
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -553,4 +557,88 @@ def remove_kokoro_models():
         return get_kokoro_manager().remove_models()
     except RuntimeError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+
+
+@router.get("/asr/status")
+def get_asr_status():
+    registry = get_registry()
+    tinyasr = registry.asr_engines["tinyasr"]
+    cache = tinyasr.cache_info()  # type: ignore[attr-defined]
+    return {
+        "available": tinyasr.is_available(),
+        "active_engine": tinyasr.engine_id if tinyasr.is_available() else None,
+        "engine_name": tinyasr.display_name,
+        "license": tinyasr.license_name,
+        "notes": tinyasr.availability_note(),
+        "languages": tinyasr.list_languages(),
+        "ffmpeg_available": has_ffmpeg(),
+        "max_audio_upload_mb": round(get_settings().max_audio_upload_bytes / (1024 * 1024), 1),
+        **cache,
+    }
+
+
+@router.post("/asr/transcribe")
+async def transcribe_audio(
+    file: UploadFile = File(...),
+    language: str = Form(default="en"),
+    keywords: str = Form(default=""),
+):
+    settings = get_settings()
+    try:
+        asr = get_registry().get_active_asr()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc))
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
+    if len(raw) > settings.max_audio_upload_bytes:
+        max_mb = int(settings.max_audio_upload_bytes / (1024 * 1024))
+        raise HTTPException(status_code=413, detail=f"Audio file exceeds {max_mb} MB limit.")
+
+    work_dir = Path(tempfile.mkdtemp(prefix="ts_asr_"))
+    try:
+        suffix = Path(file.filename or "audio.webm").suffix.lower() or ".webm"
+        if len(suffix) > 10 or not suffix.startswith("."):
+            suffix = ".webm"
+        src_path = work_dir / f"input{suffix}"
+        src_path.write_bytes(raw)
+
+        # Normalize any browser/user audio format to 16 kHz mono -16 LUFS WAV for reliable TinyASR VAD
+        target_wav = src_path
+        if has_ffmpeg():
+            norm_wav = work_dir / "input_16k.wav"
+            cmd = [
+                "ffmpeg", "-y", "-i", str(src_path),
+                "-vn", "-ac", "1", "-ar", "16000",
+                "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-c:a", "pcm_s16le",
+                str(norm_wav),
+            ]
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+            if proc.returncode != 0:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Could not decode audio file. Please upload WAV, MP3, M4A, OGG, or WebM.",
+                )
+            target_wav = norm_wav
+
+        kw_list = [k.strip() for k in keywords.split(",") if k.strip()]
+        result = asr.transcribe(target_wav, language=language, keywords=kw_list)
+        return result.to_dict()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Transcription failed: {exc}")
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
+
+
+@router.delete("/models/tinyasr")
+@router.post("/models/tinyasr/remove")
+def remove_tinyasr_models():
+    tinyasr = get_registry().asr_engines["tinyasr"]
+    cache = tinyasr.clear_cache()  # type: ignore[attr-defined]
+    return {"status": "cleared", **cache}
+
 
